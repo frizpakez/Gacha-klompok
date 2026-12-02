@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gachapon Kelompok 3D - Undian Acak Kelas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Space Grotesk -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --glass-bg: rgba(255, 255, 255, 0.04);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-dark);
+            color: #f8fafc;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 85% 25%, rgba(236, 72, 153, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.1) 0%, transparent 50%);
+            min-height: 100vh;
+            perspective: 1400px;
+        }
+
+        h1, h2, .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* Parallax 3D Environment Layers */
+        .parallax-bg-layer {
+            position: fixed;
+            inset: -5%;
+            pointer-events: none;
+            z-index: 0;
+            will-change: transform;
+            transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .parallax-grid-floor {
+            position: fixed;
+            bottom: -15%;
+            left: -10%;
+            right: -10%;
+            height: 55vh;
+            background-image: 
+                linear-gradient(to right, rgba(99, 102, 241, 0.12) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(99, 102, 241, 0.12) 1px, transparent 1px);
+            background-size: 48px 48px;
+            transform: perspective(600px) rotateX(65deg);
+            mask-image: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 85%);
+            -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 85%);
+            pointer-events: none;
+            z-index: 0;
+            will-change: transform;
+        }
+
+        .parallax-scene {
+            transform-style: preserve-3d;
+            will-change: transform;
+            transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* 3D Perspective & Card Tilt */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .preserve-3d {
+            transform-style: preserve-3d;
+        }
+
+        .card-3d {
+            transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.25s ease;
+            will-change: transform;
+        }
+
+        .card-3d:hover {
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6), 0 0 20px rgba(99, 102, 241, 0.2);
+        }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* Arcade Gachapon Machine 3D Styling (Sesuai Gambar Referensi) */
+        .arcade-machine-wrapper {
+            transform-style: preserve-3d;
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+
+        .arcade-top-box {
+            background: linear-gradient(145deg, #2b2d83, #1e1f63);
+            border: 4px solid #121242;
+            box-shadow: 
+                inset 0 4px 8px rgba(255, 255, 255, 0.18),
+                inset 0 -6px 12px rgba(0, 0, 0, 0.45),
+                0 14px 28px rgba(0, 0, 0, 0.5);
+        }
+
+        .arcade-screw {
+            width: 14px;
+            height: 14px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+            border: 2px solid #121242;
+            position: relative;
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), 0 2px 3px rgba(0,0,0,0.4);
+        }
+        .arcade-screw::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 15%;
+            right: 15%;
+            height: 2px;
+            background: #121242;
+            transform: translateY(-50%) rotate(-35deg);
+        }
+
+        .arcade-star-banner {
+            background: linear-gradient(180deg, #fff04b 0%, #facc15 100%);
+            border: 3px solid #121242;
+            box-shadow: 0 3px 0 #121242, inset 0 2px 3px rgba(255,255,255,0.8);
+        }
+
+        .arcade-display-window {
+            background: linear-gradient(180deg, #00f2fe 0%, #00d2ff 100%);
+            border: 4px solid #121242;
+            box-shadow: 
+                inset 0 8px 18px rgba(0, 40, 80, 0.35),
+                inset 0 -4px 10px rgba(255, 255, 255, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Pokeball-style Capsules inside Display Window */
+        .pokeball-capsule {
+            position: absolute;
+            border-radius: 9999px;
+            border: 3px solid #121242;
+            overflow: hidden;
+            box-shadow: inset -3px -3px 6px rgba(0,0,0,0.25), inset 2px 2px 4px rgba(255,255,255,0.5), 0 4px 6px rgba(0,0,0,0.25);
+            transition: transform 0.3s ease;
+        }
+        .pokeball-capsule-top {
+            width: 100%;
+            height: 50%;
+            border-bottom: 3px solid #121242;
+        }
+        .pokeball-capsule-bottom {
+            width: 100%;
+            height: 50%;
+            background: #ffffff;
+        }
+        .pokeball-capsule-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 11px;
+            height: 11px;
+            background: #ef4444;
+            border: 2.5px solid #121242;
+            border-radius: 9999px;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+        }
+
+        .arcade-bottom-body {
+            background: linear-gradient(180deg, #0265d2 0%, #0052b4 100%);
+            border: 4px solid #121242;
+            border-top: none;
+            box-shadow: 
+                inset 0 8px 12px rgba(0, 0, 0, 0.35),
+                inset -4px 0 8px rgba(0, 0, 0, 0.25),
+                0 18px 32px rgba(0, 0, 0, 0.55);
+        }
+
+        .arcade-shutter {
+            background: repeating-linear-gradient(
+                to bottom,
+                #0258b8 0px,
+                #0258b8 5px,
+                #121242 5px,
+                #121242 8px
+            );
+            border: 3px solid #121242;
+            box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.45);
+        }
+
+        .arcade-base-foot {
+            background: linear-gradient(180deg, #0066d6 0%, #004999 100%);
+            border: 4px solid #121242;
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.6), inset 0 3px 4px rgba(255,255,255,0.25);
+        }
+
+        /* Side Lever Handle (Tuas Kanan Merah & Bola Kuning) */
+        .lever-arm-group {
+            transform-origin: 12px 54px;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .lever-pulled {
+            transform: rotate(52deg);
+        }
+
+        @keyframes shakeMachine {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            15% { transform: rotate(-3.5deg) scale(1.02); }
+            30% { transform: rotate(3.5deg) scale(1.02); }
+            45% { transform: rotate(-2.5deg) scale(1.01); }
+            60% { transform: rotate(2.5deg) scale(1.01); }
+            75% { transform: rotate(-1.5deg) scale(1.005); }
+            90% { transform: rotate(1.5deg) scale(1.005); }
+        }
+
+        .shaking {
+            animation: shakeMachine 0.65s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes floatCapsule {
+            0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+            50% { transform: translateY(-4px) rotate(calc(var(--rot, 0deg) + 6deg)); }
+        }
+
+        .floating {
+            animation: floatCapsule 3s ease-in-out infinite;
+        }
+
+        @keyframes spinFast {
+            0% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-28px) rotate(120deg); }
+            50% { transform: translateY(12px) rotate(240deg); }
+            75% { transform: translateY(-22px) rotate(320deg); }
+            100% { transform: translateY(0) rotate(360deg); }
+        }
+
+        .tumbling {
+            animation: spinFast 0.45s linear infinite !important;
+        }
+
+        /* 3D Capsule Reveal Modal Animation */
+        .capsule-top {
+            transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: bottom center;
+        }
+        .capsule-bottom {
+            transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: top center;
+        }
+        .capsule-opened .capsule-top {
+            transform: translateY(-55px) rotate(-18deg) scale(0.95);
+        }
+        .capsule-opened .capsule-bottom {
+            transform: translateY(55px) rotate(14deg) scale(0.95);
+        }
+
+        /* Member item entry animation */
+        @keyframes slidePopIn {
+            0% {
+                opacity: 0;
+                transform: translateX(-12px) scale(0.92);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+        }
+
+        .member-enter {
+            animation: slidePopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.4);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.7);
+        }
+
+        /* 3D Tactile Button */
+        .btn-3d {
+            position: relative;
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), 0 8px 20px rgba(99, 102, 241, 0.35);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 3px 10px rgba(99, 102, 241, 0.3);
+        }
+        .btn-3d:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-500 selection:text-white relative">
+
+    <!-- Multi-Layer 3D Parallax Background Elements -->
+    <div id="parallax-layer-back" class="parallax-bg-layer" data-depth="0.02">
+        <div class="absolute top-[12%] left-[8%] w-72 h-72 rounded-full bg-indigo-600/15 blur-3xl"></div>
+        <div class="absolute top-[55%] right-[10%] w-80 h-80 rounded-full bg-pink-600/15 blur-3xl"></div>
+        <div class="absolute bottom-[10%] left-[35%] w-64 h-64 rounded-full bg-cyan-500/10 blur-3xl"></div>
+    </div>
+
+    <!-- Floating Parallax Geometric Orbs & Stars -->
+    <div id="parallax-layer-mid" class="parallax-bg-layer" data-depth="0.05">
+        <div class="absolute top-[18%] right-[18%] w-6 h-6 rounded-full border-2 border-indigo-400/30 animate-pulse"></div>
+        <div class="absolute top-[38%] left-[6%] w-4 h-4 rotate-45 bg-pink-400/20 rounded-xs"></div>
+        <div class="absolute top-[72%] left-[15%] w-8 h-8 rounded-full border border-cyan-400/25"></div>
+        <div class="absolute top-[25%] left-[45%] w-3 h-3 rounded-full bg-amber-400/30"></div>
+        <div class="absolute bottom-[22%] right-[22%] w-5 h-5 rotate-12 border-2 border-purple-400/25"></div>
+    </div>
+
+    <!-- Perspective 3D Grid Floor -->
+    <div id="parallax-grid" class="parallax-grid-floor"></div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header Navbar -->
+    <header class="sticky top-0 z-30 glass-panel border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-100 to-indigo-300">
+                        Gachapon Kelompok 3D
+                    </h1>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Sistem Undian Acak 6 Kelompok × 6 Siswa</p>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Progress Badge -->
+                <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/80 border border-slate-700/70 text-xs font-medium text-slate-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Terbagi: <strong id="header-assigned-count" class="text-white">0</strong> / <span id="header-total-count">36</span></span>
+                </div>
+
+                <!-- Sound Toggle -->
+                <button id="btn-sound" onclick="toggleSound()" title="Suara Efek" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-200 transition">
+                    <i id="icon-sound" data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Edit Student List Modal Trigger -->
+                <button onclick="openEditModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs sm:text-sm font-medium text-slate-200 transition">
+                    <i data-lucide="users" class="w-4 h-4 text-indigo-400"></i>
+                    <span class="hidden sm:inline">Daftar Siswa</span>
+                </button>
+
+                <!-- Reset Button -->
+                <button onclick="confirmReset()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs sm:text-sm font-medium text-rose-300 transition">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Layout -->
+    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- LEFT COLUMN: 3D Gachapon Machine & Remaining Pool (4 cols on lg) -->
+            <div class="lg:col-span-4 flex flex-col gap-6">
+                
+                <!-- 3D Gachapon Machine Card -->
+                <div id="parallax-machine-card" class="parallax-scene glass-panel rounded-3xl p-6 relative overflow-hidden border border-indigo-500/20">
+                    <!-- Decorative Top Glow -->
+                    <div class="absolute -top-24 -left-24 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-pink-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <div class="flex items-center justify-between mb-4" style="transform: translateZ(15px);">
+                        <button id="btn-rgb-toggle" onclick="toggleRGBMode()" title="Aktifkan/Matikan Fitur RGB" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-extrabold bg-gradient-to-r from-rose-500/20 via-emerald-500/20 to-sky-500/20 text-cyan-200 border border-cyan-400/50 shadow-sm hover:brightness-125 transition">
+                            <span id="rgb-led" class="w-2 h-2 rounded-full bg-gradient-to-r from-rose-400 via-emerald-400 to-sky-400 animate-ping"></span>
+                            <span>RGB: ON</span>
+                        </button>
+                        <span id="pool-badge" class="text-xs font-semibold text-slate-300 bg-slate-800/90 px-2.5 py-1 rounded-lg border border-slate-700">
+                            Sisa: 36 Kapsul
+                        </span>
+                    </div>
+
+                    <!-- 3D Gachapon Arcade Machine Structure (Sesuai Gambar Referensi) -->
+                    <div class="flex flex-col items-center justify-center my-2 select-none" style="transform: translateZ(35px);">
+                        <div id="gacha-machine-body" class="arcade-machine-wrapper relative flex flex-col items-center pr-8 sm:pr-10">
+                            
+                            <!-- UPPER CABINET (Kotak Biru Tua dengan Baut, 5 Bintang & Layar Cyan) -->
+                            <div class="arcade-top-box w-52 sm:w-56 rounded-2xl p-3.5 relative z-20">
+                                <!-- 4 Baut Sudut -->
+                                <div class="arcade-screw absolute top-2 left-2"></div>
+                                <div class="arcade-screw absolute top-2 right-2"></div>
+                                <div class="arcade-screw absolute bottom-2 left-2"></div>
+                                <div class="arcade-screw absolute bottom-2 right-2"></div>
+
+                                <!-- Banner Kuning 5 Bintang + Indikator RGB -->
+                                <div class="arcade-star-banner mx-auto w-36 h-6 rounded-full flex items-center justify-center gap-1 mb-2.5 relative">
+                                    <svg class="w-3 h-3 text-amber-500 fill-amber-500" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                    <svg class="w-3 h-3 text-amber-500 fill-amber-500" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                    <span id="cabinet-rgb-badge" class="px-1.5 py-0.2 rounded bg-gradient-to-r from-rose-600 via-emerald-600 to-blue-600 text-[9px] font-black text-white tracking-wider border border-[#121242]">RGB</span>
+                                    <svg class="w-3 h-3 text-amber-500 fill-amber-500" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                    <svg class="w-3 h-3 text-amber-500 fill-amber-500" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                </div>
+
+                                <!-- Jendela Kaca Cyan Berisi Kapsul Pokeball -->
+                                <div id="gacha-globe" class="arcade-display-window w-full h-44 sm:h-48 rounded-xl">
+                                    <!-- Kilau Kaca -->
+                                    <div class="absolute top-2 left-2 w-12 h-3 bg-white/40 rounded-full -rotate-12 pointer-events-none z-20"></div>
+                                    
+                                    <!-- Container Kapsul -->
+                                    <div id="globe-capsules" class="relative w-full h-full"></div>
+
+                                    <!-- Status Kosong -->
+                                    <div id="globe-empty-msg" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 backdrop-blur-xs text-center p-3 z-30">
+                                        <i data-lucide="check-circle-2" class="w-9 h-9 text-emerald-400 mb-1"></i>
+                                        <p class="text-xs font-bold text-white">Semua Terbagi!</p>
+                                        <p class="text-[10px] text-slate-300">36 siswa masuk kelompok</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- LOWER CABINET (Badan Biru, Slot Koin Kiri, Shutter Keluar Tengah & Tuas Kanan) -->
+                            <div class="relative w-48 sm:w-52">
+                                <!-- Strip Bayangan Penghubung -->
+                                <div class="h-3 bg-[#1d246b] border-x-4 border-[#121242]"></div>
+
+                                <!-- Badan Utama Bawah -->
+                                <div class="arcade-bottom-body p-3 flex items-stretch justify-between gap-2.5 relative z-10">
+                                    <!-- Panel Kiri: 2 Lubang Koin + 4 Indikator Lampu -->
+                                    <div class="bg-[#2b2d83] border-[3px] border-[#121242] rounded-lg p-1.5 flex flex-col justify-between gap-2 w-14 shrink-0 shadow-inner">
+                                        <!-- Coin Slot 1 -->
+                                        <div class="flex items-center justify-between gap-1">
+                                            <div class="w-5 h-9 rounded-full bg-white border-2 border-[#121242] flex items-center justify-center">
+                                                <div class="w-1.5 h-5 rounded-full bg-[#121242]"></div>
+                                            </div>
+                                            <div class="flex flex-col gap-1.5">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 border border-[#121242]"></span>
+                                                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 border border-[#121242]"></span>
+                                            </div>
+                                        </div>
+                                        <!-- Coin Slot 2 -->
+                                        <div class="flex items-center justify-between gap-1">
+                                            <div class="w-5 h-9 rounded-full bg-white border-2 border-[#121242] flex items-center justify-center">
+                                                <div class="w-1.5 h-5 rounded-full bg-[#121242]"></div>
+                                            </div>
+                                            <div class="flex flex-col gap-1.5">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 border border-[#121242]"></span>
+                                                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 border border-[#121242]"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Panel Tengah/Kanan: Pintu Pengeluaran Kapsul (Shutter) -->
+                                    <div class="flex-1 bg-[#38bdf8] border-[3px] border-[#121242] rounded-xl p-1.5 flex flex-col relative overflow-hidden">
+                                        <!-- Flap Atas Pintu -->
+                                        <div class="h-3.5 bg-[#0284c7] border-2 border-[#121242] rounded-md mb-1"></div>
+                                        <!-- Pintu Rana Garis-Garis -->
+                                        <div class="arcade-shutter flex-1 rounded-md relative flex items-center justify-center overflow-hidden">
+                                            <!-- Kapsul Keluar Animasi -->
+                                            <div id="chute-capsule" class="w-9 h-9 rounded-full border-2 border-[#121242] overflow-hidden shadow-lg transform translate-y-16 transition-transform duration-300 z-20">
+                                                <div class="w-full h-1/2 bg-pink-500 border-b-2 border-[#121242]"></div>
+                                                <div class="w-full h-1/2 bg-white"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- TUAS SAMPING KANAN (Dudukan Merah & Batang Tuas Bola Kuning) -->
+                                <button id="crank-btn" onclick="spinSingleGacha()" title="Klik untuk Tarik Tuas Gachapon" class="group absolute -right-11 top-4 w-12 h-24 cursor-pointer focus:outline-none z-20">
+                                    <svg viewBox="0 0 60 110" class="w-full h-full overflow-visible drop-shadow-md">
+                                        <!-- Dudukan Merah Menempel di Sisi Kanan Mesin -->
+                                        <path d="M 0 12 L 10 12 C 18 12 22 18 22 26 L 22 84 C 22 92 18 98 10 98 L 0 98 Z" fill="#dc2626" stroke="#121242" stroke-width="4"/>
+                                        <!-- Grup Batang & Bola Kuning yang Berputar Saat Ditarik -->
+                                        <g id="lever-arm" class="lever-arm-group">
+                                            <path d="M 20 55 L 34 55 C 42 55 46 50 46 42 L 46 28" fill="none" stroke="#121242" stroke-width="5" stroke-linecap="round"/>
+                                            <circle cx="46" cy="20" r="12" fill="#facc15" stroke="#121242" stroke-width="4" class="group-hover:fill-amber-300 transition-colors"/>
+                                            <circle cx="42" cy="16" r="3" fill="#fef08a"/>
+                                        </g>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <!-- BASE FOOT (Kaki Mesin Biru di Bagian Paling Bawah) -->
+                            <div class="arcade-base-foot w-54 sm:w-58 h-6 rounded-t-xl rounded-b-md -mt-0.5 z-20"></div>
+                        </div>
+                        <span class="text-[11px] text-slate-400 mt-2 font-medium flex items-center gap-1">
+                            <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-amber-400"></i> Klik tuas kuning di kanan atau tombol di bawah
+                        </span>
+                    </div>
+
+                    <!-- Mode Pengundian Selector -->
+                    <div class="mt-4 mb-3">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-medium text-slate-400">Target Pengisian Kelompok:</label>
+                            <span id="rgb-status-hint" class="text-[11px] font-semibold text-cyan-300">★ RGB Aktif (Peran & Bonus)</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+                            <button id="mode-roundrobin" onclick="setFillMode('roundrobin')" class="py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow transition">
+                                Merata (1 → 6)
+                            </button>
+                            <button id="mode-random" onclick="setFillMode('random')" class="py-1.5 px-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+                                Acak Slot
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Main Action Buttons -->
+                    <div class="flex flex-col gap-2.5 mt-4">
+                        <button id="btn-spin-one" onclick="spinSingleGacha()" class="btn-3d w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2">
+                            <i data-lucide="disc" class="w-5 h-5 animate-spin" style="animation-duration: 6s;"></i>
+                            <span>Putar Gachapon (1 Siswa)</span>
+                        </button>
+
+                        <button id="btn-spin-all" onclick="spinAllAuto()" class="w-full py-3 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 text-slate-200 font-semibold text-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
+                            <span>Acak Semua Sekaligus</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panel Daftar Siswa Tersisa -->
+                <div class="glass-panel rounded-3xl p-5 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4 text-indigo-400"></i>
+                            Siswa Belum Terbagi
+                        </h2>
+                        <span id="remaining-counter" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300">
+                            36
+                        </span>
+                    </div>
+
+                    <!-- Search Input -->
+                    <div class="relative mb-3">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="search-student" oninput="renderRemainingList()" placeholder="Cari nama siswa..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition">
+                    </div>
+
+                    <!-- Remaining Chips List -->
+                    <div id="remaining-list" class="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pr-1">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN: 6 Group Slots Grid 3x2 (8 cols on lg) -->
+            <div class="lg:col-span-8 flex flex-col gap-5">
+                
+                <!-- Top Action Bar for Groups -->
+                <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="grid" class="w-5 h-5 text-purple-400"></i>
+                            Formasi 6 Kelompok
+                        </h2>
+                        <p class="text-xs text-slate-400">Kapasitas maksimal 6 siswa per kelompok (Total 36 siswa)</p>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="copyForWhatsApp()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-semibold transition">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>Salin Teks WA</span>
+                        </button>
+                        <button onclick="exportCSV()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs sm:text-sm font-semibold transition">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Unduh CSV</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 6 Group Cards Grid (3x2 on desktop, 2x3 on tablet, 1x6 on mobile) -->
+                <div id="groups-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 perspective-1000">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- 3D CAPSULE REVEAL POPUP MODAL -->
+    <div id="reveal-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md transition-opacity duration-300">
+        <div class="relative w-full max-w-sm flex flex-col items-center">
+            
+            <!-- Radial Burst Glow Behind Capsule -->
+            <div id="reveal-glow" class="absolute w-72 h-72 rounded-full bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 blur-3xl opacity-40 animate-pulse pointer-events-none"></div>
+
+            <!-- 3D Capsule Visual -->
+            <div id="capsule-3d-wrapper" class="relative w-44 h-44 flex flex-col items-center justify-center mb-4 cursor-pointer" onclick="closeRevealModal()">
+                <!-- Top Half of Capsule -->
+                <div id="reveal-cap-top" class="capsule-top w-36 h-18 rounded-t-full bg-gradient-to-b from-pink-400 to-rose-600 border-b-4 border-white/40 shadow-2xl relative z-20 flex items-center justify-center">
+                    <div class="w-20 h-6 bg-white/30 rounded-full -mt-4 blur-[1px]"></div>
+                </div>
+
+                <!-- Revealed Content Card Inside Capsule -->
+                <div id="reveal-card" class="glass-panel border-2 border-white/20 rounded-2xl p-5 w-72 text-center shadow-2xl z-10 transform scale-90 opacity-0 transition-all duration-500">
+                    <span id="reveal-group-badge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-500 text-white mb-2 shadow">
+                        KELOMPOK 1
+                    </span>
+                    <h3 id="reveal-student-name" class="text-xl sm:text-2xl font-extrabold text-white leading-tight mb-1">
+                        Nama Siswa
+                    </h3>
+                    <p id="reveal-slot-info" class="text-xs text-slate-300">
+                        Anggota ke-1 dari 6
+                    </p>
+                    <!-- Badge RGB (Role & Gacha Bonus) -->
+                    <div id="reveal-rgb-box" class="hidden mt-3 pt-2.5 border-t border-cyan-400/30">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-rose-500 via-emerald-400 to-sky-400 text-slate-950 uppercase tracking-wider shadow">
+                            ★ RGB BONUS TERPILIH ★
+                        </span>
+                        <p id="reveal-rgb-perk" class="text-xs font-bold text-cyan-300 mt-1">
+                            Peran Spesial: Ketua Kelompok
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Bottom Half of Capsule -->
+                <div id="reveal-cap-bottom" class="capsule-bottom w-36 h-18 rounded-b-full bg-gradient-to-t from-slate-200 to-white border-t-4 border-slate-300 shadow-2xl relative z-20"></div>
+            </div>
+
+            <button onclick="closeRevealModal()" class="mt-8 px-6 py-2.5 rounded-full bg-white text-slate-900 font-bold text-sm shadow-xl hover:bg-indigo-50 transition transform hover:scale-105">
+                Lanjutkan Undian
+            </button>
+        </div>
+    </div>
+
+    <!-- EDIT STUDENT LIST MODAL -->
+    <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="glass-panel border border-slate-700 rounded-3xl w-full max-w-lg p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="user-pen" class="w-5 h-5 text-indigo-400"></i>
+                    Edit Daftar Nama Siswa
+                </h3>
+                <button onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <p class="text-xs text-slate-400 mb-3">
+                Masukkan 1 nama per baris (Ideal: 36 siswa untuk 6 kelompok × 6 siswa). Menyimpan perubahan akan mereset pembagian kelompok saat ini.
+            </p>
+
+            <textarea id="edit-textarea" rows="10" class="w-full p-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 font-mono leading-relaxed"></textarea>
+
+            <div class="flex items-center justify-between mt-4">
+                <button onclick="restoreDefaultStudents()" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold underline">
+                    Kembalikan 36 Nama Default
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+                        Batal
+                    </button>
+                    <button onclick="saveStudentList()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg shadow-indigo-600/30">
+                        Simpan & Terapkan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM RESET MODAL -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="glass-panel border border-slate-700 rounded-3xl w-full max-w-sm p-6 text-center shadow-2xl">
+            <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-1">Reset Semua Kelompok?</h3>
+            <p class="text-xs text-slate-400 mb-5">Semua siswa yang sudah masuk kelompok akan dikembalikan ke dalam mesin Gachapon.</p>
+            <div class="flex gap-2 justify-center">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+                    Batal
+                </button>
+                <button onclick="executeReset()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-lg shadow-rose-600/30">
+                    Ya, Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DATA & KONFIGURASI AWAL
+        // ==========================================
+        const DEFAULT_STUDENTS = [
+            "Ahmadul Baydowi",
+            "Andini Fitriani",
+            "Arya Suyatna",
+            "Bara Adyla",
+            "Bayu Saputra",
+            "Cahya Nurohman",
+            "Dhefa Saputra",
+            "Diah Asifah",
+            "Dias Rahman",
+            "Dzaky Maulana",
+            "Eka Putra Alamasah",
+            "Fiqri Dinsyah Ramadhan",
+            "Firas Saputra",
+            "Hafi Saputra",
+            "Halimatis Syadiah",
+            "Hamdan",
+            "Ibnu Anvary",
+            "Kevin Azhar",
+            "Laode Jumaid Dil Awal",
+            "Lutfya Maliha",
+            "Miftahurrohman",
+            "Moh Fikri",
+            "Muhamad Fawwaz",
+            "Muhamad Isa",
+            "Muhamad Prasetyo",
+            "Muhamad Raditya",
+            "Muhamad Zaki",
+            "Muhamad Fadlan",
+            "Nahrifa Arkha",
+            "Rafa Ramadan",
+            "Raihan Ahmad Yusuf",
+            "Rizki Maulana",
+            "Taskia",
+            "Wilda Rahayu",
+            "Wiradani",
+            "Zulkifli"
+        ];
+
+        // Tema warna unik untuk masing-masing 6 kelompok
+        const GROUP_THEMES = [
+            {
+                id: 1,
+                name: "Kelompok 1",
+                subtitle: "Alpha Nova",
+                gradient: "from-indigo-500 to-blue-600",
+                border: "border-indigo-500/30",
+                badgeBg: "bg-indigo-500/20 text-indigo-300 border-indigo-500/30",
+                dot: "bg-indigo-400",
+                capsuleTop: "from-indigo-400 to-blue-600",
+                glow: "rgba(99, 102, 241, 0.25)"
+            },
+            {
+                id: 2,
+                name: "Kelompok 2",
+                subtitle: "Crimson Blaze",
+                gradient: "from-rose-500 to-pink-600",
+                border: "border-rose-500/30",
+                badgeBg: "bg-rose-500/20 text-rose-300 border-rose-500/30",
+                dot: "bg-rose-400",
+                capsuleTop: "from-rose-400 to-pink-600",
+                glow: "rgba(244, 63, 94, 0.25)"
+            },
+            {
+                id: 3,
+                name: "Kelompok 3",
+                subtitle: "Emerald Pulse",
+                gradient: "from-emerald-500 to-teal-600",
+                border: "border-emerald-500/30",
+                badgeBg: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+                dot: "bg-emerald-400",
+                capsuleTop: "from-emerald-400 to-teal-600",
+                glow: "rgba(16, 185, 129, 0.25)"
+            },
+            {
+                id: 4,
+                name: "Kelompok 4",
+                subtitle: "Solar Amber",
+                gradient: "from-amber-500 to-orange-600",
+                border: "border-amber-500/30",
+                badgeBg: "bg-amber-500/20 text-amber-300 border-amber-500/30",
+                dot: "bg-amber-400",
+                capsuleTop: "from-amber-400 to-orange-600",
+                glow: "rgba(245, 158, 11, 0.25)"
+            },
+            {
+                id: 5,
+                name: "Kelompok 5",
+                subtitle: "Cyber Violet",
+                gradient: "from-purple-500 to-fuchsia-600",
+                border: "border-purple-500/30",
+                badgeBg: "bg-purple-500/20 text-purple-300 border-purple-500/30",
+                dot: "bg-purple-400",
+                capsuleTop: "from-purple-400 to-fuchsia-600",
+                glow: "rgba(168, 85, 247, 0.25)"
+            },
+            {
+                id: 6,
+                name: "Kelompok 6",
+                subtitle: "Cyan Matrix",
+                gradient: "from-cyan-500 to-sky-600",
+                border: "border-cyan-500/30",
+                badgeBg: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30",
+                dot: "bg-cyan-400",
+                capsuleTop: "from-cyan-400 to-sky-600",
+                glow: "rgba(6, 182, 212, 0.25)"
+            }
+        ];
+
+        const MAX_PER_GROUP = 6;
+        const TOTAL_GROUPS = 6;
+
+        // State Aplikasi
+        let allStudents = [...DEFAULT_STUDENTS];
+        let remainingStudents = [...DEFAULT_STUDENTS];
+        let groups = Array.from({ length: TOTAL_GROUPS }, () => []);
+        let memberBadges = {}; // Menyimpan label RGB tiap siswa, misal: { "Andini Fitriani": { label: "👑 Ketua", color: "amber" } }
+        let fillMode = 'roundrobin'; // 'roundrobin' (1->6) atau 'random'
+        let roundRobinIndex = 0;
+        let isSpinning = false;
+        let soundEnabled = true;
+        let rgbEnabled = true; // Fitur RGB (Role & Gacha Bonus) aktif secara default
+
+        const RGB_PERKS = [
+            { label: "👑 Ketua Kelompok", desc: "Pemimpin & Koordinator Utama", style: "bg-amber-500/20 text-amber-300 border-amber-400/50" },
+            { label: "⚡ Wakil Ketua", desc: "Asisten Strategi & Pengatur Waktu", style: "bg-sky-500/20 text-sky-300 border-sky-400/50" },
+            { label: "🎤 Juru Bicara", desc: "Presenter Utama Hasil Diskusi", style: "bg-pink-500/20 text-pink-300 border-pink-400/50" },
+            { label: "📝 Notulen / Sekretaris", desc: "Pencatat Poin Penting Kelompok", style: "bg-emerald-500/20 text-emerald-300 border-emerald-400/50" },
+            { label: "🎨 Kreator Visual", desc: "Perancang Slide / Media Presentasi", style: "bg-purple-500/20 text-purple-300 border-purple-400/50" },
+            { label: "🍀 Lucky Star (Bebas Tugas Awal)", desc: "Bonus Imunitas Pertanyaan Pertama", style: "bg-yellow-500/25 text-yellow-200 border-yellow-300/60" }
+        ];
+
+        function toggleRGBMode() {
+            rgbEnabled = !rgbEnabled;
+            const btn = document.getElementById('btn-rgb-toggle');
+            const cabBadge = document.getElementById('cabinet-rgb-badge');
+            const hint = document.getElementById('rgb-status-hint');
+
+            if (rgbEnabled) {
+                btn.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-extrabold bg-gradient-to-r from-rose-500/20 via-emerald-500/20 to-sky-500/20 text-cyan-200 border border-cyan-400/50 shadow-sm hover:brightness-125 transition";
+                btn.innerHTML = `<span id="rgb-led" class="w-2 h-2 rounded-full bg-gradient-to-r from-rose-400 via-emerald-400 to-sky-400 animate-ping"></span><span>RGB: ON</span>`;
+                if (cabBadge) cabBadge.classList.remove('opacity-30');
+                if (hint) {
+                    hint.textContent = "★ RGB Aktif (Peran & Bonus)";
+                    hint.className = "text-[11px] font-semibold text-cyan-300";
+                }
+                showToast("Fitur RGB diaktifkan!", "success");
+            } else {
+                btn.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 transition";
+                btn.innerHTML = `<span id="rgb-led" class="w-2 h-2 rounded-full bg-slate-500"></span><span>RGB: OFF</span>`;
+                if (cabBadge) cabBadge.classList.add('opacity-30');
+                if (hint) {
+                    hint.textContent = "RGB Nonaktif";
+                    hint.className = "text-[11px] font-medium text-slate-500";
+                }
+                showToast("Fitur RGB dimatikan", "info");
+            }
+        }
+
+        function assignRGBPerkIfEligible(studentName, groupIdx) {
+            if (!rgbEnabled) return null;
+            const groupMembers = groups[groupIdx];
+            const existingPerks = groupMembers.map(m => memberBadges[m]?.label).filter(Boolean);
+
+            // Jika siswa adalah anggota pertama di kelompok tersebut, otomatis mendapat RGB Ketua Kelompok
+            if (groupMembers.length === 1) {
+                memberBadges[studentName] = RGB_PERKS[0];
+                return RGB_PERKS[0];
+            }
+
+            // Peluang 45% untuk siswa berikutnya mendapatkan peran/bonus RGB yang belum terpakai di kelompok itu
+            if (Math.random() < 0.45) {
+                const available = RGB_PERKS.slice(1).filter(p => !existingPerks.includes(p.label));
+                if (available.length > 0) {
+                    const chosen = available[Math.floor(Math.random() * available.length)];
+                    memberBadges[studentName] = chosen;
+                    return chosen;
+                }
+            }
+            return null;
+        }
+
+        // ==========================================
+        // 2. WEB AUDIO SYNTHESIZER (EFEK SUARA BAWAAN)
+        // ==========================================
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playCrankSound() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                // Suara klik mekanik tuas gachapon
+                const now = audioCtx.currentTime;
+                for (let i = 0; i < 4; i++) {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(220 + i * 65, now + i * 0.08);
+                    osc.frequency.exponentialRampToValueAtTime(90, now + i * 0.08 + 0.06);
+                    
+                    gain.gain.setValueAtTime(0.18, now + i * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.06);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + i * 0.08);
+                    osc.stop(now + i * 0.08 + 0.07);
+                }
+            } catch (e) {}
+        }
+
+        function playPopSound() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(780, now + 0.14);
+
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.19);
+            } catch (e) {}
+        }
+
+        function playFanfareSound() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                    gain.gain.setValueAtTime(0.2, now + idx * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.1);
+                    osc.stop(now + idx * 0.1 + 0.36);
+                });
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('icon-sound');
+            icon.setAttribute('data-lucide', soundEnabled ? 'volume-2' : 'volume-x');
+            lucide.createIcons();
+            showToast(soundEnabled ? "Efek suara diaktifkan" : "Efek suara dimatikan", "info");
+        }
+
+        // ==========================================
+        // 3. VISUAL BOLA KAPSUL DI DALAM MESIN 3D
+        // ==========================================
+        function renderGlobeCapsules() {
+            const container = document.getElementById('globe-capsules');
+            const emptyMsg = document.getElementById('globe-empty-msg');
+            container.innerHTML = '';
+
+            const count = remainingStudents.length;
+            if (count === 0) {
+                emptyMsg.classList.remove('hidden');
+                return;
+            } else {
+                emptyMsg.classList.add('hidden');
+            }
+
+            // Warna bagian atas kapsul bergaya Pokeball seperti di gambar referensi
+            const topColors = [
+                '#ec4899', // Pink / Magenta
+                '#facc15', // Kuning
+                '#16a34a', // Hijau
+                '#f97316', // Oranye
+                '#0ea5e9', // Biru Muda
+                '#a855f7'  // Ungu
+            ];
+
+            // Tampilkan maksimal 20 kapsul visual menumpuk di bagian bawah layar cyan
+            const visualCount = Math.min(count, 20);
+            for (let i = 0; i < visualCount; i++) {
+                const cap = document.createElement('div');
+                const topHex = topColors[i % topColors.length];
+                
+                // Posisi bertumpuk rapi di dasar layar display
+                const row = Math.floor(i / 5);
+                const col = i % 5;
+                const leftPct = 4 + col * 18.5 + (row % 2 === 1 ? 5 : 0);
+                const bottomPct = -2 + row * 17;
+                const rot = ((i * 47) % 70) - 35;
+
+                cap.className = `pokeball-capsule w-10 h-10 floating`;
+                cap.style.left = `${Math.min(Math.max(leftPct, 2), 76)}%`;
+                cap.style.bottom = `${Math.min(bottomPct, 58)}%`;
+                cap.style.setProperty('--rot', `${rot}deg`);
+                cap.style.animationDelay = `${(i * 0.14) % 2}s`;
+
+                cap.innerHTML = `
+                    <div class="pokeball-capsule-top" style="background-color: ${topHex};"></div>
+                    <div class="pokeball-capsule-center"></div>
+                    <div class="pokeball-capsule-bottom"></div>
+                `;
+
+                container.appendChild(cap);
+            }
+        }
+
+        // ==========================================
+        // 4. LOGIKA PEMILIHAN SLOT & UNDIAN GACHAPON
+        // ==========================================
+        function setFillMode(mode) {
+            fillMode = mode;
+            const btnRR = document.getElementById('mode-roundrobin');
+            const btnRand = document.getElementById('mode-random');
+
+            if (mode === 'roundrobin') {
+                btnRR.className = "py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow transition";
+                btnRand.className = "py-1.5 px-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition";
+            } else {
+                btnRand.className = "py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow transition";
+                btnRR.className = "py-1.5 px-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition";
+            }
+        }
+
+        function getNextAvailableGroupIndex() {
+            // Cek kelompok yang belum penuh (< MAX_PER_GROUP)
+            const availableIndices = [];
+            for (let i = 0; i < TOTAL_GROUPS; i++) {
+                if (groups[i].length < MAX_PER_GROUP) {
+                    availableIndices.push(i);
+                }
+            }
+            if (availableIndices.length === 0) return -1;
+
+            if (fillMode === 'random') {
+                const randIdx = Math.floor(Math.random() * availableIndices.length);
+                return availableIndices[randIdx];
+            } else {
+                // Round-robin: cari kelompok berikutnya mulai dari roundRobinIndex
+                for (let offset = 0; offset < TOTAL_GROUPS; offset++) {
+                    const candidate = (roundRobinIndex + offset) % TOTAL_GROUPS;
+                    if (groups[candidate].length < MAX_PER_GROUP) {
+                        roundRobinIndex = (candidate + 1) % TOTAL_GROUPS;
+                        return candidate;
+                    }
+                }
+            }
+            return availableIndices[0];
+        }
+
+        function pickRandomStudent() {
+            if (remainingStudents.length === 0) return null;
+            const idx = Math.floor(Math.random() * remainingStudents.length);
+            const selected = remainingStudents[idx];
+            remainingStudents.splice(idx, 1);
+            return selected;
+        }
+
+        // Mode A: Putar Gachapon 1 per 1 dengan animasi 3D
+        function spinSingleGacha() {
+            if (isSpinning) return;
+            if (remainingStudents.length === 0) {
+                showToast("Semua siswa sudah masuk kelompok!", "info");
+                return;
+            }
+
+            const targetGroupIdx = getNextAvailableGroupIndex();
+            if (targetGroupIdx === -1) {
+                showToast("Semua slot kelompok sudah penuh!", "warning");
+                return;
+            }
+
+            isSpinning = true;
+            updateButtonsState();
+            playCrankSound();
+
+            // 1. Animasi tarik tuas kanan & guncang mesin
+            const machineBody = document.getElementById('gacha-machine-body');
+            const leverArm = document.getElementById('lever-arm');
+            const miniCaps = document.querySelectorAll('.pokeball-capsule');
+
+            machineBody.classList.add('shaking');
+            if (leverArm) leverArm.classList.add('lever-pulled');
+            miniCaps.forEach(c => c.classList.add('tumbling'));
+
+            setTimeout(() => {
+                // Ambil siswa & masukkan ke kelompok
+                const student = pickRandomStudent();
+                groups[targetGroupIdx].push(student);
+                const rgbWon = assignRGBPerkIfEligible(student, targetGroupIdx);
+
+                // Reset animasi mesin & tuas
+                machineBody.classList.remove('shaking');
+                if (leverArm) leverArm.classList.remove('lever-pulled');
+                miniCaps.forEach(c => c.classList.remove('tumbling'));
+
+                // Animasi kapsul jatuh di pintu shutter
+                const chuteCap = document.getElementById('chute-capsule');
+                chuteCap.classList.remove('translate-y-16');
+                setTimeout(() => chuteCap.classList.add('translate-y-16'), 650);
+
+                // Perbarui UI
+                renderAll(targetGroupIdx);
+                if (rgbWon) {
+                    playFanfareSound();
+                } else {
+                    playPopSound();
+                }
+
+                // Tampilkan Modal Kapsul 3D Terbuka
+                showCapsuleReveal(student, targetGroupIdx, rgbWon);
+
+                isSpinning = false;
+                updateButtonsState();
+
+                // Jika baru saja menyelesaikan siswa terakhir
+                if (remainingStudents.length === 0) {
+                    setTimeout(() => {
+                        triggerCelebration();
+                    }, 700);
+                }
+            }, 680);
+        }
+
+        // Mode B: Acak Semua Sekaligus (Auto-Fill Beruntun)
+        function spinAllAuto() {
+            if (isSpinning) return;
+            if (remainingStudents.length === 0) {
+                showToast("Semua siswa sudah terbagi ke kelompok!", "info");
+                return;
+            }
+
+            isSpinning = true;
+            updateButtonsState();
+            playCrankSound();
+
+            const machineBody = document.getElementById('gacha-machine-body');
+            const leverArm = document.getElementById('lever-arm');
+            const miniCaps = document.querySelectorAll('.pokeball-capsule');
+            machineBody.classList.add('shaking');
+            if (leverArm) leverArm.classList.add('lever-pulled');
+            miniCaps.forEach(c => c.classList.add('tumbling'));
+
+            const interval = setInterval(() => {
+                if (remainingStudents.length === 0) {
+                    clearInterval(interval);
+                    machineBody.classList.remove('shaking');
+                    if (leverArm) leverArm.classList.remove('lever-pulled');
+                    miniCaps.forEach(c => c.classList.remove('tumbling'));
+                    isSpinning = false;
+                    updateButtonsState();
+                    triggerCelebration();
+                    showToast("Seluruh 36 siswa berhasil dibagi rata ke 6 kelompok!", "success");
+                    return;
+                }
+
+                const targetGroupIdx = getNextAvailableGroupIndex();
+                if (targetGroupIdx === -1) {
+                    clearInterval(interval);
+                    isSpinning = false;
+                    updateButtonsState();
+                    return;
+                }
+
+                const student = pickRandomStudent();
+                groups[targetGroupIdx].push(student);
+                assignRGBPerkIfEligible(student, targetGroupIdx);
+                playPopSound();
+                renderAll(targetGroupIdx);
+            }, 95); // Kecepatan pengisian beruntun
+        }
+
+        // ==========================================
+        // 5. MODAL KAPSUL 3D TERBUKA
+        // ==========================================
+        function showCapsuleReveal(studentName, groupIdx, rgbWon = null) {
+            const modal = document.getElementById('reveal-modal');
+            const wrapper = document.getElementById('capsule-3d-wrapper');
+            const capTop = document.getElementById('reveal-cap-top');
+            const card = document.getElementById('reveal-card');
+            const groupBadge = document.getElementById('reveal-group-badge');
+            const nameEl = document.getElementById('reveal-student-name');
+            const slotInfo = document.getElementById('reveal-slot-info');
+            const rgbBox = document.getElementById('reveal-rgb-box');
+            const rgbPerkEl = document.getElementById('reveal-rgb-perk');
+
+            const theme = GROUP_THEMES[groupIdx];
+            const memberNumber = groups[groupIdx].length;
+
+            // Set warna kapsul sesuai kelompok
+            capTop.className = `capsule-top w-36 h-18 rounded-t-full bg-gradient-to-b ${theme.capsuleTop} border-b-4 border-white/40 shadow-2xl relative z-20 flex items-center justify-center`;
+            groupBadge.className = `inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-gradient-to-r ${theme.gradient} text-white mb-2 shadow`;
+            groupBadge.textContent = `${theme.name} • ${theme.subtitle}`;
+            nameEl.textContent = studentName;
+            slotInfo.textContent = `Anggota ke-${memberNumber} dari ${MAX_PER_GROUP}`;
+
+            if (rgbWon) {
+                rgbBox.classList.remove('hidden');
+                rgbPerkEl.textContent = `${rgbWon.label} (${rgbWon.desc})`;
+            } else {
+                rgbBox.classList.add('hidden');
+            }
+
+            // Reset state tertutup dulu
+            wrapper.classList.remove('capsule-opened');
+            card.classList.remove('scale-100', 'opacity-100');
+            card.classList.add('scale-90', 'opacity-0');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            // Buka kapsul setelah jeda singkat
+            setTimeout(() => {
+                wrapper.classList.add('capsule-opened');
+                card.classList.remove('scale-90', 'opacity-0');
+                card.classList.add('scale-100', 'opacity-100');
+            }, 150);
+        }
+
+        function closeRevealModal() {
+            const modal = document.getElementById('reveal-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function triggerCelebration() {
+            playFanfareSound();
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 90,
+                    spread: 75,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        // ==========================================
+        // 6. RENDER UI (6 KARTU KELOMPOK 3D & POOL)
+        // ==========================================
+        function renderGroups(highlightGroupIdx = -1) {
+            const grid = document.getElementById('groups-grid');
+            grid.innerHTML = '';
+
+            GROUP_THEMES.forEach((theme, idx) => {
+                const members = groups[idx];
+                const isFull = members.length >= MAX_PER_GROUP;
+                const isHighlighted = idx === highlightGroupIdx;
+
+                const card = document.createElement('div');
+                card.className = `card-3d glass-panel rounded-3xl p-5 border ${isHighlighted ? 'border-white/50 ring-2 ring-indigo-400/50' : theme.border} flex flex-col justify-between relative overflow-hidden`;
+                card.setAttribute('data-tilt', 'true');
+
+                // Header Kartu Kelompok
+                let slotsHtml = '';
+                for (let s = 0; s < MAX_PER_GROUP; s++) {
+                    const memberName = members[s];
+                    if (memberName) {
+                        const isLatest = isHighlighted && s === members.length - 1;
+                        const rgbBadge = memberBadges[memberName];
+                        slotsHtml += `
+                            <div class="${isLatest ? 'member-enter' : ''} flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/85 border ${rgbBadge ? 'border-cyan-400/40' : 'border-white/10'} group/item hover:border-white/25 transition">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-5 h-5 rounded-lg bg-gradient-to-br ${theme.gradient} text-[11px] font-bold text-white flex items-center justify-center shrink-0 shadow">
+                                        ${s + 1}
+                                    </span>
+                                    <div class="min-w-0 flex flex-col">
+                                        <span class="text-xs sm:text-sm font-medium text-slate-100 truncate" title="${memberName}">
+                                            ${memberName}
+                                        </span>
+                                        ${rgbBadge ? `<span class="inline-block w-fit mt-0.5 px-1.5 py-0.2 rounded text-[9px] font-bold border ${rgbBadge.style}">${rgbBadge.label}</span>` : ''}
+                                    </div>
+                                </div>
+                                <button onclick="removeMember(${idx}, ${s})" title="Keluarkan ke undian" class="opacity-0 group-hover/item:opacity-100 text-slate-500 hover:text-rose-400 transition p-0.5 shrink-0">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        slotsHtml += `
+                            <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950/40 border border-dashed border-slate-800 text-slate-600">
+                                <span class="w-5 h-5 rounded-lg bg-slate-900 text-[10px] font-semibold text-slate-600 flex items-center justify-center">
+                                    ${s + 1}
+                                </span>
+                                <span class="text-xs italic">Slot kosong...</span>
+                            </div>
+                        `;
+                    }
+                }
+
+                card.innerHTML = `
+                    <!-- Ambient Corner Glow -->
+                    <div class="absolute -top-12 -right-12 w-28 h-28 rounded-full blur-2xl pointer-events-none" style="background: ${theme.glow}"></div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-3.5">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full ${theme.dot}"></span>
+                                    <h3 class="font-bold text-base text-white tracking-tight">${theme.name}</h3>
+                                </div>
+                                <p class="text-[11px] text-slate-400 ml-4.5">${theme.subtitle}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${isFull ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : theme.badgeBg}">
+                                ${members.length}/${MAX_PER_GROUP}
+                            </span>
+                        </div>
+
+                        <div class="flex flex-col gap-2">
+                            ${slotsHtml}
+                        </div>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            lucide.createIcons();
+            attach3DTiltEffect();
+        }
+
+        function renderRemainingList() {
+            const listEl = document.getElementById('remaining-list');
+            const counterEl = document.getElementById('remaining-counter');
+            const poolBadge = document.getElementById('pool-badge');
+            const searchQuery = document.getElementById('search-student').value.toLowerCase().trim();
+
+            counterEl.textContent = remainingStudents.length;
+            poolBadge.textContent = `Sisa: ${remainingStudents.length} Kapsul`;
+
+            // Update header counter
+            const assignedCount = allStudents.length - remainingStudents.length;
+            document.getElementById('header-assigned-count').textContent = assignedCount;
+            document.getElementById('header-total-count').textContent = allStudents.length;
+
+            const filtered = remainingStudents.filter(name => name.toLowerCase().includes(searchQuery));
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-500 italic py-3 text-center w-full">${remainingStudents.length === 0 ? 'Semua siswa telah masuk kelompok!' : 'Nama tidak ditemukan.'}</p>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(name => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80 text-xs text-slate-200 hover:border-indigo-500/50 transition">
+                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                    ${name}
+                </span>
+            `).join('');
+        }
+
+        function updateButtonsState() {
+            const btnOne = document.getElementById('btn-spin-one');
+            const btnAll = document.getElementById('btn-spin-all');
+            const empty = remainingStudents.length === 0;
+
+            btnOne.disabled = isSpinning || empty;
+            btnAll.disabled = isSpinning || empty;
+        }
+
+        function renderAll(highlightGroupIdx = -1) {
+            renderGroups(highlightGroupIdx);
+            renderRemainingList();
+            renderGlobeCapsules();
+            updateButtonsState();
+        }
+
+        // ==========================================
+        // 7. EFEK 3D TILT INTERAKTIF PADA KARTU
+        // ==========================================
+        function attach3DTiltEffect() {
+            const cards = document.querySelectorAll('[data-tilt="true"]');
+            cards.forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    const rotateX = ((y - centerY) / centerY) * -5; // Max 5 deg tilt
+                    const rotateY = ((x - centerX) / centerX) * 5;
+
+                    card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-2px)`;
+                });
+
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'rotateX(0deg) rotateY(0deg) translateY(0px)';
+                });
+            });
+        }
+
+        // ==========================================
+        // 8. KELOLA ANGGOTA, EDIT DAFTAR, RESET & EKSPOR
+        // ==========================================
+        function removeMember(groupIdx, memberIdx) {
+            const removed = groups[groupIdx].splice(memberIdx, 1)[0];
+            if (removed) {
+                delete memberBadges[removed];
+                remainingStudents.push(removed);
+                renderAll();
+                showToast(`${removed} dikembalikan ke mesin Gachapon`, "info");
+            }
+        }
+
+        function openEditModal() {
+            const modal = document.getElementById('edit-modal');
+            const textarea = document.getElementById('edit-textarea');
+            textarea.value = allStudents.join('\n');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function restoreDefaultStudents() {
+            document.getElementById('edit-textarea').value = DEFAULT_STUDENTS.join('\n');
+            showToast("Daftar 36 siswa default dimuat ke editor", "info");
+        }
+
+        function saveStudentList() {
+            const raw = document.getElementById('edit-textarea').value;
+            const parsed = raw.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+            if (parsed.length === 0) {
+                showToast("Daftar siswa tidak boleh kosong!", "warning");
+                return;
+            }
+            allStudents = parsed;
+            executeReset(false);
+            closeEditModal();
+            showToast(`Berhasil memperbarui ${allStudents.length} nama siswa`, "success");
+        }
+
+        function confirmReset() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeReset(notify = true) {
+            remainingStudents = [...allStudents];
+            groups = Array.from({ length: TOTAL_GROUPS }, () => []);
+            memberBadges = {};
+            roundRobinIndex = 0;
+            closeResetModal();
+            renderAll();
+            if (notify) {
+                showToast("Mesin Gachapon & seluruh kelompok telah direset!", "info");
+            }
+        }
+
+        // Salin format rapi untuk WhatsApp
+        function copyForWhatsApp() {
+            const totalAssigned = groups.reduce((acc, g) => acc + g.length, 0);
+            if (totalAssigned === 0) {
+                showToast("Belum ada siswa yang masuk kelompok untuk disalin.", "warning");
+                return;
+            }
+
+            let text = `*HASIL PEMBAGIAN KELOMPOK (GACHAPON RGB)*\n`;
+            text += `==============================\n\n`;
+            let csvContent = "Kelompok,No Urut,Nama Siswa,Bonus RGB\n";
+            GROUP_THEMES.forEach((theme, idx) => {
+                text += `*${theme.name.toUpperCase()} (${theme.subtitle})*\n`;
+                if (groups[idx].length === 0) {
+                    text += `_Belum ada anggota_\n`;
+                } else {
+                    groups[idx].forEach((m, i) => {
+                        const badge = memberBadges[m] ? ` [${memberBadges[m].label}]` : '';
+                        text += `${i + 1}. ${m}${badge}\n`;
+                    });
+                }
+                text += `\n`;
+            });
+
+            // Fallback clipboard copy yang aman di iframe
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast("Hasil kelompok berhasil disalin! Siap ditempel ke WhatsApp.", "success");
+        }
+
+        // Unduh file CSV
+        function exportCSV() {
+            const totalAssigned = groups.reduce((acc, g) => acc + g.length, 0);
+            if (totalAssigned === 0) {
+                showToast("Belum ada data kelompok untuk diunduh.", "warning");
+                return;
+            }
+            let csvContent = "Kelompok,No Urut,Nama Siswa,Bonus RHB\n";
+            GROUP_THEMES.forEach((theme, idx) => {
+                groups[idx].forEach((member, mIdx) => {
+                    const badge = memberBadges[member] ? memberBadges[member].label : "-";
+                    csvContent += `"${theme.name}",${mIdx + 1},"${member}","${badge}"\n`;
+                });
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "Hasil_Gachapon_Kelompok.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast("File CSV berhasil diunduh!", "success");
+        }
+
+        // ==========================================
+        // 9. TOAST NOTIFICATION HELPER
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+                warning: 'bg-amber-950/90 border-amber-500/50 text-amber-200',
+                info: 'bg-slate-900/95 border-indigo-500/50 text-slate-100'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-x-10 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-x-10', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-x-10', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ==========================================
+        // 10. INISIALISASI SAAT HALAMAN DIMUAT
+        // ==========================================
+        // 10. SISTEM GERAKAN PARALLAX 3D (MOUSE, SCROLL & GYRO)
+        // ==========================================
+        function initParallaxEngine() {
+            const layerBack = document.getElementById('parallax-layer-back');
+            const layerMid = document.getElementById('parallax-layer-mid');
+            const gridFloor = document.getElementById('parallax-grid');
+            const machineCard = document.getElementById('parallax-machine-card');
+            const machineBody = document.getElementById('gacha-machine-body');
+
+            let targetX = 0, targetY = 0;
+            let currentX = 0, currentY = 0;
+            let scrollY = window.scrollY || 0;
+
+            // Tangkap gerakan mouse di seluruh layar
+            window.addEventListener('mousemove', (e) => {
+                const normX = (e.clientX / window.innerWidth) * 2 - 1;  // -1 sampai 1
+                const normY = (e.clientY / window.innerHeight) * 2 - 1; // -1 sampai 1
+                targetX = normX;
+                targetY = normY;
+            });
+
+            // Tangkap gerakan kemiringan HP (Gyroscope) untuk perangkat mobile
+            window.addEventListener('deviceorientation', (e) => {
+                if (e.gamma !== null && e.beta !== null) {
+                    targetX = Math.max(-1, Math.min(1, e.gamma / 30));
+                    targetY = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+                }
+            });
+
+            // Tangkap gerakan scroll halaman
+            window.addEventListener('scroll', () => {
+                scrollY = window.scrollY || 0;
+            }, { passive: true });
+
+            // Loop animasi halus (60fps) untuk pergerakan parallax
+            function animateParallax() {
+                currentX += (targetX - currentX) * 0.08;
+                currentY += (targetY - currentY) * 0.08;
+
+                // 1. Lapisan latar cahaya jauh (bergerak lambat berlawanan kursor + scroll)
+                if (layerBack) {
+                    layerBack.style.transform = `translate3d(${currentX * -22}px, ${currentY * -22 - scrollY * 0.12}px, 0)`;
+                }
+
+                // 2. Lapisan partikel tengah (bergerak sedang)
+                if (layerMid) {
+                    layerMid.style.transform = `translate3d(${currentX * -45}px, ${currentY * -45 - scrollY * 0.25}px, 0)`;
+                }
+
+                // 3. Lantai grid perspektif 3D
+                if (gridFloor) {
+                    gridFloor.style.transform = `perspective(600px) rotateX(65deg) translate3d(${currentX * -30}px, ${scrollY * 0.15}px, 0)`;
+                }
+
+                // 4. Efek 3D Tilt & Parallax Kedalaman pada Kartu Mesin Gachapon
+                if (machineCard && !isSpinning) {
+                    const rotY = currentX * 7;
+                    const rotX = currentY * -7;
+                    machineCard.style.transform = `perspective(1100px) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+                }
+
+                // 5. Mesin Gachapon ikut bergeser 3D lebih menonjol di atas kartu
+                if (machineBody && !isSpinning) {
+                    machineBody.style.transform = `translate3d(${currentX * 12}px, ${currentY * 10}px, 30px) rotateY(${currentX * 6}deg)`;
+                }
+
+                requestAnimationFrame(animateParallax);
+            }
+
+            requestAnimationFrame(animateParallax);
+        }
+
+        // ==========================================
+        // 11. INISIALISASI SAAT HALAMAN DIMUAT
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderAll();
+            initParallaxEngine();
+        });
+    </script>
+</body>
+</html>
